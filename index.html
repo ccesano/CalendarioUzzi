@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Chromecast</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body, html {
+  height: 100%; width: 100%;
+  background: #000;
+  overflow: hidden;
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* ── Pantalla de contraseña ── */
+#lock-screen {
+  position: fixed; inset: 0; z-index: 999;
+  background: #080808;
+  display: flex; align-items: center; justify-content: center;
+}
+.lock-box {
+  width: 300px;
+  background: #111; border: 1px solid #2a2a2a;
+  border-radius: 16px; padding: 32px 28px;
+  display: flex; flex-direction: column; gap: 16px;
+  box-shadow: 0 24px 64px rgba(0,0,0,.9);
+}
+.lock-logo { font-size: 28px; text-align: center; margin-bottom: 4px; }
+.lock-title {
+  font-size: 13px; font-weight: 600; color: #666;
+  text-align: center; letter-spacing: .06em; text-transform: uppercase;
+}
+.lock-input {
+  width: 100%; background: #0d0d0d; border: 1px solid #2a2a2a;
+  color: #ddd; padding: 10px 14px; border-radius: 9px; outline: none;
+  font-size: 14px; font-family: 'DM Mono', monospace;
+  transition: border-color .15s; text-align: center; letter-spacing: .15em;
+}
+.lock-input:focus { border-color: #ff2222; }
+.lock-btn {
+  width: 100%; background: #cc1111; border: none; color: #fff;
+  padding: 10px; border-radius: 9px; cursor: pointer;
+  font-size: 13px; font-weight: 600; transition: background .15s;
+}
+.lock-btn:hover { background: #ee1111; }
+.lock-error {
+  font-size: 11px; color: #882222; text-align: center;
+  min-height: 16px; font-family: 'DM Mono', monospace;
+}
+
+/* ── Calendario ── */
+.calendar-frame { position: absolute; inset: 0; z-index: 1; }
+.calendar-frame iframe { width: 100%; height: 100%; border: none; }
+
+/* ── Panel principal ── */
+#panel {
+  position: fixed; bottom: 20px; right: 20px;
+  z-index: 100; width: 268px;
+  background: #111; border: 1px solid #2a2a2a;
+  border-radius: 14px; overflow: hidden;
+  transition: width 0.35s cubic-bezier(.4,0,.2,1);
+  box-shadow: 0 16px 48px rgba(0,0,0,.9);
+  display: flex; flex-direction: column;
+}
+#panel.expanded { width: 430px; }
+
+/* ── Header ── */
+.panel-header {
+  display: flex; align-items: center; gap: 5px;
+  padding: 9px 10px; background: #161616;
+  border-bottom: 1px solid #222; flex-shrink: 0;
+}
+.panel-title {
+  flex: 1; font-size: 10px; font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase; color: #555;
+}
+.btn-icon {
+  background: none; border: 1px solid #2a2a2a; color: #777;
+  width: 26px; height: 26px; border-radius: 6px; cursor: pointer;
+  font-size: 13px; display: flex; align-items: center; justify-content: center;
+  transition: background .15s, color .15s; flex-shrink: 0;
+}
+.btn-icon:hover { background: #222; color: #ccc; }
+.btn-icon.active { background: #1f0808; color: #ff4444; border-color: #3a1515; }
+
+/* ── Player ── */
+#player-wrap {
+  width: 100%; aspect-ratio: 16/9;
+  background: #000; position: relative; flex-shrink: 0;
+}
+#player-wrap iframe, #player-wrap div { width: 100%; height: 100%; border: none; }
+.player-overlay {
+  position: absolute; inset: 0; background: #080808;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 8px; color: #333; font-size: 11px;
+}
+.player-overlay svg { opacity: .2; }
+
+/* ── Controles de reproducción ── */
+#playback-controls {
+  display: flex; align-items: center;
+  padding: 7px 10px; background: #141414;
+  border-bottom: 1px solid #1e1e1e; flex-shrink: 0; gap: 0;
+}
+.ctrl-btn {
+  background: none; border: none; color: #666;
+  cursor: pointer; padding: 5px 7px; border-radius: 6px;
+  font-size: 15px; line-height: 1; transition: color .12s, background .12s;
+  display: flex; align-items: center; justify-content: center;
+}
+.ctrl-btn:hover { color: #ccc; background: #1e1e1e; }
+#ctrl-playpause { font-size: 17px; }
+.vol-wrap {
+  display: flex; align-items: center; gap: 6px;
+  flex: 1; padding-left: 6px;
+}
+.vol-icon { font-size: 13px; color: #484848; flex-shrink: 0; }
+#vol-slider {
+  flex: 1; height: 3px;
+  -webkit-appearance: none; appearance: none;
+  background: #2a2a2a; border-radius: 2px; cursor: pointer; outline: none;
+}
+#vol-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 11px; height: 11px; border-radius: 50%;
+  background: #bb2222; cursor: pointer;
+}
+#vol-slider::-moz-range-thumb {
+  width: 11px; height: 11px; border-radius: 50%;
+  background: #bb2222; cursor: pointer; border: none;
+}
+#vol-val {
+  font-size: 9px; font-family: 'DM Mono', monospace;
+  color: #3a3a3a; width: 24px; text-align: right; flex-shrink: 0;
+}
+
+/* ── Now playing ── */
+#now-playing {
+  padding: 7px 10px; border-bottom: 1px solid #1a1a1a;
+  min-height: 34px; flex-shrink: 0;
+}
+.now-label {
+  font-size: 9px; font-weight: 600; letter-spacing: .1em;
+  text-transform: uppercase; color: #333; margin-bottom: 2px;
+}
+.now-title {
+  font-size: 11px; color: #bbb;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-family: 'DM Mono', monospace;
+}
+
+/* ── Input ── */
+.input-area {
+  padding: 9px 10px; background: #161616;
+  border-bottom: 1px solid #1e1e1e; flex-shrink: 0;
+}
+.input-row { display: flex; gap: 5px; align-items: center; }
+.input-row input {
+  flex: 1; background: #0d0d0d; border: 1px solid #2a2a2a;
+  color: #ddd; padding: 7px 9px; border-radius: 7px; outline: none;
+  font-size: 11px; font-family: 'DM Mono', monospace; transition: border-color .15s;
+}
+.input-row input:focus { border-color: #ff2222; }
+.input-row input::placeholder { color: #2e2e2e; }
+.btn-add {
+  background: #cc1111; border: none; color: #fff;
+  padding: 7px 10px; border-radius: 7px; cursor: pointer;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+  transition: background .15s; flex-shrink: 0;
+}
+.btn-add:hover { background: #ee1111; }
+
+/* ── Cola ── */
+#queue-panel {
+  display: none; flex-direction: column;
+  flex: 1; overflow: hidden; min-height: 0;
+}
+#panel.expanded #queue-panel { display: flex; }
+.queue-controls {
+  display: flex; align-items: center; gap: 5px;
+  padding: 7px 10px; background: #161616;
+  border-bottom: 1px solid #1e1e1e; flex-shrink: 0;
+}
+.queue-label {
+  font-size: 10px; font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; color: #444; flex: 1;
+}
+#queue-count { font-size: 10px; font-family: 'DM Mono', monospace; color: #333; }
+.btn-sm {
+  background: none; border: 1px solid #222; color: #555;
+  padding: 3px 7px; border-radius: 5px; cursor: pointer;
+  font-size: 9px; font-weight: 600; transition: background .15s, color .15s;
+}
+.btn-sm:hover { background: #1e1e1e; color: #aaa; }
+#queue-list {
+  overflow-y: auto; flex: 1; padding: 5px;
+  scrollbar-width: thin; scrollbar-color: #1e1e1e transparent;
+  max-height: 240px;
+}
+#queue-list:empty::after {
+  content: 'Cola vacía'; display: block; text-align: center;
+  color: #282828; font-size: 11px; padding: 18px 0;
+}
+.queue-item {
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 7px; border-radius: 7px; transition: background .12s;
+}
+.queue-item:hover { background: #181818; }
+.queue-item.playing { background: #160606; }
+.qi-index {
+  font-size: 9px; font-family: 'DM Mono', monospace;
+  color: #282828; width: 14px; text-align: right; flex-shrink: 0;
+}
+.queue-item.playing .qi-index { color: #ff3333; }
+.qi-thumb {
+  width: 42px; height: 26px; border-radius: 4px;
+  background: #0d0d0d; overflow: hidden; flex-shrink: 0; position: relative;
+}
+.qi-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qi-thumb .play-dot {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(200,0,0,.75); font-size: 9px; opacity: 0; transition: opacity .15s;
+}
+.queue-item.playing .qi-thumb .play-dot { opacity: 1; }
+.qi-info { flex: 1; overflow: hidden; min-width: 0; }
+.qi-title {
+  font-size: 10px; color: #999;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.queue-item.playing .qi-title { color: #ff5555; }
+.qi-id { font-size: 9px; font-family: 'DM Mono', monospace; color: #2a2a2a; }
+.qi-actions { display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+.queue-item:hover .qi-actions { opacity: 1; }
+.qi-btn {
+  background: none; border: none; color: #444;
+  cursor: pointer; padding: 2px 4px; border-radius: 4px;
+  font-size: 12px; transition: color .12s, background .12s; line-height: 1;
+}
+.qi-btn:hover { color: #ccc; background: #222; }
+.qi-btn.del:hover { color: #ff4444; }
+
+/* ── Status ── */
+.status-bar {
+  padding: 4px 10px; background: #0a0a0a; color: #2a2a2a;
+  font-size: 9px; font-family: 'DM Mono', monospace;
+  letter-spacing: .04em; flex-shrink: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.status-bar.error { color: #6a1a1a; }
+.status-bar.ok    { color: #1a4a1a; }
+</style>
+</head>
+<body>
+
+<!-- Pantalla de contraseña -->
+<div id="lock-screen">
+  <div class="lock-box">
+    <div class="lock-logo">📺</div>
+    <div class="lock-title">Panel de Oficina</div>
+    <input class="lock-input" type="password" id="lock-input" placeholder="••••••••" autocomplete="off" />
+    <button class="lock-btn" onclick="checkPassword()">Entrar</button>
+    <div class="lock-error" id="lock-error"></div>
+  </div>
+</div>
+
+<!-- Calendario -->
+<div class="calendar-frame">
+  <iframe src="https://calendar.google.com/calendar/embed?src=c_a650e9768609b1adbf295331693ff84deea61b4ece8373832300a54d5887f0d4%40group.calendar.google.com&ctz=America%2FArgentina%2FBuenos_Aires"></iframe>
+</div>
+
+<!-- Panel -->
+<div id="panel">
+  <div class="panel-header">
+    <span class="panel-title">&#9654; Chromecast</span>
+    <button class="btn-icon" id="btn-loop-one" title="Repetir video" onclick="toggleLoop('one')">&#x21BA;</button>
+    <button class="btn-icon" id="btn-loop-all" title="Repetir cola"  onclick="toggleLoop('all')">&#x27F3;</button>
+    <button class="btn-icon" id="btn-shuffle"  title="Aleatorio"     onclick="toggleShuffle()">&#x21C4;</button>
+    <button class="btn-icon" id="btn-expand"   title="Ver cola"      onclick="toggleExpand()">&#x2630;</button>
+    <button class="btn-icon" title="Cerrar sesion" onclick="lockSession()" style="color:#4a2020;border-color:#2a1515">&#x23CF;</button>
+  </div>
+
+  <div id="player-wrap">
+    <div class="player-overlay" id="placeholder">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      <span>Agrega un video a la cola</span>
+    </div>
+  </div>
+
+  <div id="playback-controls">
+    <button class="ctrl-btn" title="Anterior"   onclick="playPrev()">&#x23EE;</button>
+    <button class="ctrl-btn" id="ctrl-playpause" title="Play/Pause" onclick="togglePlayPause()">&#9654;</button>
+    <button class="ctrl-btn" title="Siguiente"  onclick="playNext()">&#x23ED;</button>
+    <div class="vol-wrap">
+      <span class="vol-icon">&#128264;</span>
+      <input type="range" id="vol-slider" min="0" max="100" value="100" oninput="setVolume(this.value)" />
+      <span id="vol-val">100</span>
+    </div>
+  </div>
+
+  <div id="now-playing">
+    <div class="now-label">Reproduciendo</div>
+    <div class="now-title" id="now-title">&#8212;</div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-row">
+      <input id="yt-input" type="text" placeholder="Link de YouTube (video o playlist)..." />
+      <button class="btn-add" onclick="handleAdd()">+ Cola</button>
+    </div>
+  </div>
+
+  <div id="queue-panel">
+    <div class="queue-controls">
+      <span class="queue-label">Cola</span>
+      <span id="queue-count">0 videos</span>
+      <button class="btn-sm" onclick="clearQueue()">Limpiar</button>
+    </div>
+    <div id="queue-list"></div>
+  </div>
+
+  <div class="status-bar" id="status-bar">Ingresa la contrasena para continuar</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  CONFIGURACION — editá solo este bloque
+// ═══════════════════════════════════════
+var PASSWORD    = 'oficina2024';   // <-- cambiá esto
+var SESSION_KEY = 'cc_sess';
+var QUEUE_KEY   = 'cc_queue';
+
+// ═══════════════════════════════════════
+//  CONTRASENA Y SESION
+// ═══════════════════════════════════════
+function checkPassword() {
+  var val = document.getElementById('lock-input').value;
+  if (val === PASSWORD) {
+    sessionStorage.setItem(SESSION_KEY, '1');
+    document.getElementById('lock-screen').style.display = 'none';
+    document.getElementById('lock-error').textContent = '';
+    initApp();
+  } else {
+    document.getElementById('lock-error').textContent = 'Contrasena incorrecta';
+    document.getElementById('lock-input').value = '';
+    document.getElementById('lock-input').focus();
+  }
+}
+function lockSession() {
+  sessionStorage.removeItem(SESSION_KEY);
+  location.reload();
+}
+document.getElementById('lock-input').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') checkPassword();
+});
+if (sessionStorage.getItem(SESSION_KEY) === '1') {
+  document.getElementById('lock-screen').style.display = 'none';
+}
+
+// ═══════════════════════════════════════
+//  YOUTUBE IFRAME API
+// ═══════════════════════════════════════
+var tag = document.createElement('script');
+tag.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(tag);
+
+var ytPlayer       = null;
+var playerReady    = false;
+var pendingVideoId = null;
+var userInteracted = false;
+var needsUnmute    = false;
+var isPlaying      = false;
+
+document.addEventListener('click',   function() { userInteracted = true; }, { once: true });
+document.addEventListener('keydown', function() { userInteracted = true; }, { once: true });
+
+function onYouTubeIframeAPIReady() {
+  var wrap = document.getElementById('player-wrap');
+  wrap.insertAdjacentHTML('beforeend',
+    '<div id="yt-div" style="position:absolute;inset:0;width:100%;height:100%;"></div>');
+
+  ytPlayer = new YT.Player('yt-div', {
+    width: '100%', height: '100%',
+    playerVars: { autoplay: 0, enablejsapi: 1,
+      origin: location.origin || 'https://www.youtube.com', rel: 0, modestbranding: 1 },
+    events: {
+      onReady: function() {
+        playerReady = true;
+        setStatus('Listo', 'ok');
+        if (pendingVideoId) { _loadVideo(pendingVideoId); pendingVideoId = null; }
+      },
+      onStateChange: onPlayerStateChange,
+      onError: function(ev) {
+        setStatus('Error (codigo ' + ev.data + '). Saltando...', 'error');
+        setTimeout(playNext, 2500);
+      }
+    }
+  });
+
+  if (sessionStorage.getItem(SESSION_KEY) === '1') initApp();
+}
+
+function _loadVideo(videoId) {
+  var ph = document.getElementById('placeholder');
+  if (ph) ph.style.display = 'none';
+  if (userInteracted) {
+    ytPlayer.loadVideoById(videoId);
+  } else {
+    needsUnmute = true;
+    ytPlayer.mute();
+    ytPlayer.loadVideoById(videoId);
+  }
+}
+
+function onPlayerStateChange(event) {
+  if (event.data === YT.PlayerState.PLAYING) {
+    isPlaying = true;
+    updatePlayPauseBtn();
+    if (needsUnmute) {
+      ytPlayer.unMute();
+      ytPlayer.setVolume(parseInt(document.getElementById('vol-slider').value));
+      needsUnmute = false;
+    }
+    try {
+      var d = ytPlayer.getVideoData();
+      if (d && d.title) {
+        if (queue[currentIndex]) queue[currentIndex].title = d.title;
+        updateNowPlaying(d.title);
+        if (expanded) renderQueue();
+        saveQueue();
+      }
+    } catch(e) {}
+    setStatus('Reproduciendo...', 'ok');
+  }
+  if (event.data === YT.PlayerState.PAUSED) {
+    isPlaying = false; updatePlayPauseBtn();
+  }
+  if (event.data === YT.PlayerState.ENDED) {
+    isPlaying = false;
+    if (loopMode === 'one') { ytPlayer.seekTo(0); ytPlayer.playVideo(); }
+    else playNext();
+  }
+}
+
+// ═══════════════════════════════════════
+//  ESTADO
+// ═══════════════════════════════════════
+var queue         = [];
+var currentIndex  = -1;
+var shuffleOn     = false;
+var loopMode      = 'none';
+var expanded      = false;
+var playedIndices = [];
+
+function initApp() {
+  loadQueue();
+}
+
+// ═══════════════════════════════════════
+//  LOCALSTORAGE
+// ═══════════════════════════════════════
+function saveQueue() {
+  try {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify({
+      queue: queue, currentIndex: currentIndex,
+      shuffleOn: shuffleOn, loopMode: loopMode
+    }));
+  } catch(e) {}
+}
+
+function loadQueue() {
+  try {
+    var raw = localStorage.getItem(QUEUE_KEY);
+    if (!raw) return;
+    var data = JSON.parse(raw);
+    if (!data.queue || data.queue.length === 0) return;
+    queue        = data.queue;
+    currentIndex = typeof data.currentIndex === 'number' ? data.currentIndex : -1;
+    shuffleOn    = !!data.shuffleOn;
+    loopMode     = data.loopMode || 'none';
+    document.getElementById('btn-shuffle').classList.toggle('active', shuffleOn);
+    updateLoopBtns();
+    updateQueueCount();
+    if (expanded) renderQueue();
+    setStatus(queue.length + ' videos recuperados de la ultima sesion', 'ok');
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════
+//  CONTROLES UI
+// ═══════════════════════════════════════
+function toggleExpand() {
+  expanded = !expanded;
+  document.getElementById('panel').classList.toggle('expanded', expanded);
+  document.getElementById('btn-expand').classList.toggle('active', expanded);
+  if (expanded) renderQueue();
+}
+
+function toggleShuffle() {
+  shuffleOn = !shuffleOn;
+  playedIndices = [];
+  document.getElementById('btn-shuffle').classList.toggle('active', shuffleOn);
+  setStatus(shuffleOn ? 'Aleatorio activado' : 'Orden normal', 'ok');
+  saveQueue();
+}
+
+function toggleLoop(mode) {
+  loopMode = (loopMode === mode) ? 'none' : mode;
+  updateLoopBtns();
+  var msg = loopMode === 'one' ? 'Loop: video actual' :
+            loopMode === 'all' ? 'Loop: cola completa' : 'Loop desactivado';
+  setStatus(msg, 'ok');
+  saveQueue();
+}
+
+function updateLoopBtns() {
+  document.getElementById('btn-loop-one').classList.toggle('active', loopMode === 'one');
+  document.getElementById('btn-loop-all').classList.toggle('active', loopMode === 'all');
+}
+
+function togglePlayPause() {
+  if (!ytPlayer || !playerReady) return;
+  if (isPlaying) { ytPlayer.pauseVideo(); }
+  else {
+    if (currentIndex === -1 && queue.length > 0) playIndex(0);
+    else ytPlayer.playVideo();
+  }
+}
+
+function updatePlayPauseBtn() {
+  document.getElementById('ctrl-playpause').innerHTML = isPlaying ? '&#x23F8;' : '&#9654;';
+}
+
+function setVolume(val) {
+  document.getElementById('vol-val').textContent = val;
+  if (ytPlayer && playerReady) ytPlayer.setVolume(parseInt(val));
+}
+
+// ═══════════════════════════════════════
+//  PARSEAR URL
+// ═══════════════════════════════════════
+function parseYouTubeUrl(url) {
+  url = url.trim();
+  var r = { videoId: null, playlistId: null };
+  var pl = url.match(/[?&]list=([A-Za-z0-9_-]+)/);
+  if (pl) r.playlistId = pl[1];
+  var v = url.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
+  if (v) r.videoId = v[1];
+  if (!r.videoId && !r.playlistId && /^[A-Za-z0-9_-]{11}$/.test(url)) r.videoId = url;
+  return r;
+}
+
+// ═══════════════════════════════════════
+//  AGREGAR A LA COLA
+// ═══════════════════════════════════════
+function handleAdd() {
+  var raw = document.getElementById('yt-input').value.trim();
+  if (!raw) return;
+  document.getElementById('yt-input').value = '';
+  var p = parseYouTubeUrl(raw);
+  if (!p.videoId && !p.playlistId) { setStatus('Link no reconocido', 'error'); return; }
+
+  if (p.playlistId) {
+    queue.push({ id: p.playlistId,
+      title: 'Playlist ' + p.playlistId.substring(0, 8) + '...',
+      type: 'playlist', videoId: p.videoId || null });
+    setStatus('Playlist agregada a la cola', 'ok');
+  } else {
+    queue.push({ id: p.videoId, title: 'Video ' + p.videoId, type: 'video' });
+    setStatus('Video agregado (#' + queue.length + ')', 'ok');
+  }
+
+  if (expanded) renderQueue();
+  updateQueueCount();
+  saveQueue();
+  if (currentIndex === -1) playIndex(queue.length - 1);
+}
+
+document.getElementById('yt-input').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') handleAdd();
+});
+
+// ═══════════════════════════════════════
+//  REPRODUCCION
+// ═══════════════════════════════════════
+function playIndex(idx) {
+  if (idx < 0 || idx >= queue.length) return;
+  currentIndex = idx;
+  var item = queue[idx];
+  if (shuffleOn && !playedIndices.includes(idx)) playedIndices.push(idx);
+  setStatus('Cargando...');
+  updateNowPlaying(item.title);
+  if (expanded) renderQueue();
+  saveQueue();
+  if (!playerReady) { pendingVideoId = item.id; return; }
+  _loadVideo(item.id);
+}
+
+function playNext() {
+  if (queue.length === 0) return;
+  var next;
+  if (shuffleOn) {
+    var rem = queue.map(function(_, i) { return i; })
+                   .filter(function(i) { return !playedIndices.includes(i); });
+    if (rem.length === 0) {
+      if (loopMode === 'all') { playedIndices = []; rem = queue.map(function(_, i) { return i; }); }
+      else { setStatus('Cola terminada', 'ok'); isPlaying = false; updatePlayPauseBtn(); return; }
+    }
+    next = rem[Math.floor(Math.random() * rem.length)];
+  } else {
+    next = currentIndex + 1;
+    if (next >= queue.length) {
+      if (loopMode === 'all') next = 0;
+      else { setStatus('Cola terminada', 'ok'); isPlaying = false; updatePlayPauseBtn(); return; }
+    }
+  }
+  playIndex(next);
+}
+
+function playPrev() {
+  if (queue.length === 0) return;
+  var prev = currentIndex - 1;
+  if (prev < 0) prev = loopMode === 'all' ? queue.length - 1 : 0;
+  playIndex(prev);
+}
+
+// ═══════════════════════════════════════
+//  GESTION DE COLA
+// ═══════════════════════════════════════
+function clearQueue() {
+  queue = []; currentIndex = -1; playedIndices = [];
+  renderQueue(); updateQueueCount(); updateNowPlaying('—');
+  var ph = document.getElementById('placeholder');
+  if (ph) ph.style.display = 'flex';
+  if (ytPlayer && playerReady) ytPlayer.stopVideo();
+  isPlaying = false; updatePlayPauseBtn();
+  saveQueue(); setStatus('Cola limpiada');
+}
+
+function removeItem(idx) {
+  queue.splice(idx, 1);
+  if (currentIndex === idx) {
+    currentIndex = Math.min(idx, queue.length - 1);
+    if (queue.length > 0) playIndex(currentIndex); else clearQueue();
+  } else if (currentIndex > idx) { currentIndex--; }
+  renderQueue(); updateQueueCount(); saveQueue();
+}
+
+function moveItem(idx, dir) {
+  var t = idx + dir;
+  if (t < 0 || t >= queue.length) return;
+  var tmp = queue[idx]; queue[idx] = queue[t]; queue[t] = tmp;
+  if (currentIndex === idx) currentIndex = t;
+  else if (currentIndex === t) currentIndex = idx;
+  renderQueue(); saveQueue();
+}
+
+// ═══════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════
+function renderQueue() {
+  var list = document.getElementById('queue-list');
+  if (queue.length === 0) { list.innerHTML = ''; return; }
+  list.innerHTML = queue.map(function(item, i) {
+    var thumb = item.type === 'video'
+      ? 'https://img.youtube.com/vi/' + item.id + '/mqdefault.jpg'
+      : 'https://img.youtube.com/vi/default/mqdefault.jpg';
+    var active = i === currentIndex;
+    var badge = item.type === 'playlist' ? ' [PL]' : '';
+    return '<div class="queue-item' + (active ? ' playing' : '') + '">' +
+      '<span class="qi-index">' + (i + 1) + '</span>' +
+      '<div class="qi-thumb"><img src="' + thumb + '" loading="lazy" alt="">' +
+        '<div class="play-dot">&#9654;</div></div>' +
+      '<div class="qi-info">' +
+        '<div class="qi-title">' + escHtml(item.title) + badge + '</div>' +
+        '<div class="qi-id">' + item.id.substring(0, 11) + '</div>' +
+      '</div>' +
+      '<div class="qi-actions">' +
+        (i > 0 ? '<button class="qi-btn" onclick="moveItem(' + i + ',-1)">&#8593;</button>' : '') +
+        (i < queue.length - 1 ? '<button class="qi-btn" onclick="moveItem(' + i + ',1)">&#8595;</button>' : '') +
+        '<button class="qi-btn" onclick="playIndex(' + i + ')">&#9654;</button>' +
+        '<button class="qi-btn del" onclick="removeItem(' + i + ')">&#x2715;</button>' +
+      '</div></div>';
+  }).join('');
+}
+
+function updateQueueCount() {
+  document.getElementById('queue-count').textContent =
+    queue.length + ' video' + (queue.length !== 1 ? 's' : '');
+}
+function updateNowPlaying(t) {
+  document.getElementById('now-title').textContent = t || '—';
+}
+function setStatus(msg, type) {
+  var b = document.getElementById('status-bar');
+  b.textContent = msg;
+  b.className = 'status-bar' + (type ? ' ' + type : '');
+}
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
