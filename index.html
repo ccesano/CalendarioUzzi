@@ -152,31 +152,12 @@ body, html {
 }
 .btn-cancel:hover { background: #1a1a1a; }
 
-/* ══════════════════════════════════════
-   TICKER DE NOTICIAS — parte inferior
-══════════════════════════════════════ */
-#news-ticker {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
-  background: rgba(8,8,8,.9); border-top: 1px solid #1a1a1a;
-  height: 32px; display: flex; align-items: center; overflow: hidden;
-}
-#ticker-label {
-  background: #cc1111; color: #fff; font-size: 10px; font-weight: 700;
-  padding: 0 12px; height: 100%; display: flex; align-items: center;
-  letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
-  flex-shrink: 0;
-}
-#ticker-track {
-  flex: 1; overflow: hidden; position: relative; height: 100%;
-}
-#ticker-inner {
-  display: flex; align-items: center; height: 100%;
-  white-space: nowrap; will-change: transform;
-}
-.ticker-item {
-  font-size: 12px; color: #888; padding: 0 32px;
-  font-family: 'DM Mono', monospace;
-}
+
+
+
+
+
+
 .ticker-item span { color: #444; margin-right: 8px; }
 
 /* ══════════════════════════════════════
@@ -184,7 +165,7 @@ body, html {
    FIX: altura maxima y scroll interno
 ══════════════════════════════════════ */
 #panel {
-  position: fixed; bottom: 38px; right: 20px; /* 38px = altura del ticker */
+  position: fixed; bottom: 20px; right: 20px;
   z-index: 100; width: 268px;
   background: #111; border: 1px solid #2a2a2a;
   border-radius: 14px; overflow: hidden;
@@ -192,7 +173,7 @@ body, html {
   box-shadow: 0 16px 48px rgba(0,0,0,.9);
   display: flex; flex-direction: column;
   /* FIX CLAVE: altura maxima relativa a la ventana menos el ticker */
-  max-height: calc(100vh - 58px);
+  max-height: calc(100vh - 40px);
 }
 #panel.expanded { width: 430px; }
 
@@ -454,15 +435,7 @@ body, html {
   </div>
 </div>
 
-<!-- Ticker de noticias -->
-<div id="news-ticker">
-  <div id="ticker-label">📰 Educación</div>
-  <div id="ticker-track">
-    <div id="ticker-inner">
-      <span class="ticker-item"><span>◆</span>Cargando noticias...</span>
-    </div>
-  </div>
-</div>
+
 
 <!-- Panel principal -->
 <div id="panel">
@@ -586,7 +559,7 @@ var weatherIcons = {
 };
 
 function loadWeather() {
-  fetch('https://wttr.in/Salta,Argentina?format=j1')
+  fetch('https://wttr.in/-24.7859,-65.4116?format=j1')
     .then(function(r) { return r.json(); })
     .then(function(d) {
       var cur  = d.current_condition[0];
@@ -645,38 +618,59 @@ document.getElementById('msg-widget').addEventListener('click', function(e) {
 // ═══════════════════════════════════
 var tickerAnimation = null;
 var tickerPos = 0;
-var NEWS_SOURCES = [
-  // El Tribuno Salta — educacion
-  'https://api.rss2json.com/v1/api.json?rss_url=https://www.eltribuno.com/feed/salta',
-  // Nuevo Diario Salta
-  'https://api.rss2json.com/v1/api.json?rss_url=https://www.nuevodiariodesalta.com.ar/feed/',
-  // InformateSalta
-  'https://api.rss2json.com/v1/api.json?rss_url=https://www.informatesalta.com.ar/feed/'
+// RSS directo via fetch — Google News tiene CORS abierto para navegadores
+// Se parsea el XML directamente sin necesidad de proxy ni API key
+var RSS_QUERIES = [
+  'https://news.google.com/rss/search?q=educacion+Salta+Argentina&hl=es-419&gl=AR&ceid=AR:es-419',
+  'https://news.google.com/rss/search?q=Uzzi+College+Salta&hl=es-419&gl=AR&ceid=AR:es-419',
+  'https://news.google.com/rss/search?q=escuela+colegio+universidad+Salta&hl=es-419&gl=AR&ceid=AR:es-419'
 ];
+
 var KEYWORDS = ['educacion','educación','uzzi','colegio','escuela','universidad',
-                'docente','alumno','salta','enseñanza','enseñanza','instituto',
-                'secundaria','primaria','nivel medio'];
+                'docente','alumno','salta','instituto','secundaria','primaria'];
 
 function matchesKeywords(text) {
   var t = (text || '').toLowerCase();
-  return KEYWORDS.some(function(k) { return t.includes(k); });
+  return KEYWORDS.some(function(k) { return t.indexOf(k) !== -1; });
+}
+
+function parseRSSXML(xmlText) {
+  var titles = [];
+  try {
+    var parser = new DOMParser();
+    var doc    = parser.parseFromString(xmlText, 'text/xml');
+    var items  = doc.querySelectorAll('item');
+    items.forEach(function(item) {
+      var titleEl = item.querySelector('title');
+      if (titleEl) {
+        // Google News incluye " - Medio" al final del titulo, lo limpiamos
+        var t = (titleEl.textContent || '').replace(/\s+-\s+[^-]+$/, '').trim();
+        if (t) titles.push(t);
+      }
+    });
+  } catch(e) {}
+  return titles;
 }
 
 function loadNews() {
   var allItems = [];
-  var pending  = NEWS_SOURCES.length;
+  var seen     = {};
+  var pending  = RSS_QUERIES.length;
 
-  NEWS_SOURCES.forEach(function(url) {
+  RSS_QUERIES.forEach(function(url) {
     fetch(url)
-      .then(function(r) { return r.json(); })
-      .then(function(d) {
-        if (d.items) {
-          d.items.forEach(function(item) {
-            if (matchesKeywords(item.title) || matchesKeywords(item.description)) {
-              allItems.push(item.title);
-            }
-          });
-        }
+      .then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function(xml) {
+        var titles = parseRSSXML(xml);
+        titles.forEach(function(t) {
+          if (!seen[t] && matchesKeywords(t)) {
+            seen[t] = true;
+            allItems.push(t);
+          }
+        });
       })
       .catch(function() {})
       .finally(function() {
@@ -687,10 +681,12 @@ function loadNews() {
 }
 
 function renderTicker(items) {
-  // Si no hay noticias filtradas, usar titulares genéricos
+  // Si no hay noticias filtradas, usar mensaje de espera
   if (items.length === 0) {
-    items = ['No se encontraron noticias recientes sobre educacion en Salta.',
-             'Revisando fuentes... volvé a cargar en unos minutos.'];
+    items = [
+      'Sin noticias disponibles en este momento — Educacion en Salta — Uzzi College Salta',
+      'Revisando fuentes de noticias... actualizando en 15 minutos.'
+    ];
   }
 
   // Duplicar para loop continuo
