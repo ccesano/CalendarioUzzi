@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Panel Chromecast</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap');
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -16,15 +16,16 @@ body, html {
   font-family: 'DM Sans', sans-serif;
 }
 
-/* ── Pantalla de contraseña ── */
+/* ══════════════════════════════════════
+   PANTALLA DE CONTRASEÑA
+══════════════════════════════════════ */
 #lock-screen {
   position: fixed; inset: 0; z-index: 999;
   background: #080808;
   display: flex; align-items: center; justify-content: center;
 }
 .lock-box {
-  width: 300px;
-  background: #111; border: 1px solid #2a2a2a;
+  width: 300px; background: #111; border: 1px solid #2a2a2a;
   border-radius: 16px; padding: 32px 28px;
   display: flex; flex-direction: column; gap: 16px;
   box-shadow: 0 24px 64px rgba(0,0,0,.9);
@@ -52,23 +53,152 @@ body, html {
   min-height: 16px; font-family: 'DM Mono', monospace;
 }
 
-/* ── Calendario ── */
+/* ══════════════════════════════════════
+   CALENDARIO
+══════════════════════════════════════ */
 .calendar-frame { position: absolute; inset: 0; z-index: 1; }
 .calendar-frame iframe { width: 100%; height: 100%; border: none; }
 
-/* ── Panel principal ── */
+/* ══════════════════════════════════════
+   RELOJ — esquina superior izquierda
+══════════════════════════════════════ */
+#clock-widget {
+  position: fixed; top: 18px; left: 18px; z-index: 50;
+  background: rgba(10,10,10,.82);
+  border: 1px solid #1e1e1e; border-radius: 12px;
+  padding: 10px 16px; backdrop-filter: blur(6px);
+  display: flex; flex-direction: column; gap: 1px;
+}
+#clock-time {
+  font-size: 28px; font-weight: 700; color: #eee;
+  font-family: 'DM Mono', monospace; letter-spacing: .04em; line-height: 1;
+}
+#clock-date {
+  font-size: 11px; color: #555; font-family: 'DM Mono', monospace;
+  text-transform: capitalize;
+}
+
+/* ══════════════════════════════════════
+   CLIMA — debajo del reloj
+══════════════════════════════════════ */
+#weather-widget {
+  position: fixed; top: 106px; left: 18px; z-index: 50;
+  background: rgba(10,10,10,.82);
+  border: 1px solid #1e1e1e; border-radius: 12px;
+  padding: 8px 14px; backdrop-filter: blur(6px);
+  display: flex; align-items: center; gap: 10px;
+  min-width: 130px;
+}
+#weather-icon { font-size: 22px; line-height: 1; }
+#weather-info { display: flex; flex-direction: column; gap: 1px; }
+#weather-temp { font-size: 18px; font-weight: 700; color: #ddd; font-family: 'DM Mono', monospace; line-height: 1; }
+#weather-desc { font-size: 10px; color: #555; }
+
+/* ══════════════════════════════════════
+   MENSAJE DEL DIA — arriba centrado
+══════════════════════════════════════ */
+#msg-widget {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+  z-index: 50; max-width: 520px; min-width: 200px;
+  background: rgba(10,10,10,.82);
+  border: 1px solid #1e1e1e; border-radius: 10px;
+  padding: 8px 14px; backdrop-filter: blur(6px);
+  display: flex; align-items: center; gap: 8px;
+  cursor: pointer;
+}
+#msg-text {
+  font-size: 13px; color: #aaa; font-style: italic;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
+}
+#msg-text.empty { color: #333; }
+#msg-edit-btn {
+  background: none; border: 1px solid #222; color: #444;
+  padding: 3px 7px; border-radius: 5px; cursor: pointer;
+  font-size: 10px; white-space: nowrap; transition: color .15s, border-color .15s;
+  flex-shrink: 0;
+}
+#msg-edit-btn:hover { color: #aaa; border-color: #444; }
+
+/* Modal edicion mensaje */
+#msg-modal {
+  display: none; position: fixed; inset: 0; z-index: 998;
+  background: rgba(0,0,0,.7); align-items: center; justify-content: center;
+}
+#msg-modal.open { display: flex; }
+.msg-modal-box {
+  background: #111; border: 1px solid #2a2a2a; border-radius: 14px;
+  padding: 24px; width: 400px; display: flex; flex-direction: column; gap: 12px;
+  box-shadow: 0 16px 48px rgba(0,0,0,.9);
+}
+.msg-modal-title { font-size: 12px; font-weight: 600; color: #666; letter-spacing: .06em; text-transform: uppercase; }
+#msg-input {
+  width: 100%; background: #0d0d0d; border: 1px solid #2a2a2a;
+  color: #ddd; padding: 10px 12px; border-radius: 8px; outline: none;
+  font-size: 13px; resize: none; font-family: 'DM Sans', sans-serif;
+  transition: border-color .15s; min-height: 70px;
+}
+#msg-input:focus { border-color: #ff2222; }
+.msg-modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.btn-save {
+  background: #cc1111; border: none; color: #fff;
+  padding: 8px 16px; border-radius: 7px; cursor: pointer;
+  font-size: 12px; font-weight: 600; transition: background .15s;
+}
+.btn-save:hover { background: #ee1111; }
+.btn-cancel {
+  background: none; border: 1px solid #2a2a2a; color: #666;
+  padding: 8px 16px; border-radius: 7px; cursor: pointer;
+  font-size: 12px; transition: background .15s;
+}
+.btn-cancel:hover { background: #1a1a1a; }
+
+/* ══════════════════════════════════════
+   TICKER DE NOTICIAS — parte inferior
+══════════════════════════════════════ */
+#news-ticker {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+  background: rgba(8,8,8,.9); border-top: 1px solid #1a1a1a;
+  height: 32px; display: flex; align-items: center; overflow: hidden;
+}
+#ticker-label {
+  background: #cc1111; color: #fff; font-size: 10px; font-weight: 700;
+  padding: 0 12px; height: 100%; display: flex; align-items: center;
+  letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+  flex-shrink: 0;
+}
+#ticker-track {
+  flex: 1; overflow: hidden; position: relative; height: 100%;
+}
+#ticker-inner {
+  display: flex; align-items: center; height: 100%;
+  white-space: nowrap; will-change: transform;
+}
+.ticker-item {
+  font-size: 12px; color: #888; padding: 0 32px;
+  font-family: 'DM Mono', monospace;
+}
+.ticker-item span { color: #444; margin-right: 8px; }
+
+/* ══════════════════════════════════════
+   PANEL PRINCIPAL
+   FIX: altura maxima y scroll interno
+══════════════════════════════════════ */
 #panel {
-  position: fixed; bottom: 20px; right: 20px;
+  position: fixed; bottom: 38px; right: 20px; /* 38px = altura del ticker */
   z-index: 100; width: 268px;
   background: #111; border: 1px solid #2a2a2a;
   border-radius: 14px; overflow: hidden;
   transition: width 0.35s cubic-bezier(.4,0,.2,1);
   box-shadow: 0 16px 48px rgba(0,0,0,.9);
   display: flex; flex-direction: column;
+  /* FIX CLAVE: altura maxima relativa a la ventana menos el ticker */
+  max-height: calc(100vh - 58px);
 }
 #panel.expanded { width: 430px; }
 
-/* ── Header ── */
+/* ══════════════════════════════════════
+   HEADER
+══════════════════════════════════════ */
 .panel-header {
   display: flex; align-items: center; gap: 5px;
   padding: 9px 10px; background: #161616;
@@ -87,7 +217,9 @@ body, html {
 .btn-icon:hover { background: #222; color: #ccc; }
 .btn-icon.active { background: #1f0808; color: #ff4444; border-color: #3a1515; }
 
-/* ── Player ── */
+/* ══════════════════════════════════════
+   PLAYER
+══════════════════════════════════════ */
 #player-wrap {
   width: 100%; aspect-ratio: 16/9;
   background: #000; position: relative; flex-shrink: 0;
@@ -101,11 +233,13 @@ body, html {
 }
 .player-overlay svg { opacity: .2; }
 
-/* ── Controles de reproducción ── */
+/* ══════════════════════════════════════
+   CONTROLES
+══════════════════════════════════════ */
 #playback-controls {
   display: flex; align-items: center;
   padding: 7px 10px; background: #141414;
-  border-bottom: 1px solid #1e1e1e; flex-shrink: 0; gap: 0;
+  border-bottom: 1px solid #1e1e1e; flex-shrink: 0;
 }
 .ctrl-btn {
   background: none; border: none; color: #666;
@@ -139,7 +273,9 @@ body, html {
   color: #3a3a3a; width: 24px; text-align: right; flex-shrink: 0;
 }
 
-/* ── Now playing ── */
+/* ══════════════════════════════════════
+   NOW PLAYING
+══════════════════════════════════════ */
 #now-playing {
   padding: 7px 10px; border-bottom: 1px solid #1a1a1a;
   min-height: 34px; flex-shrink: 0;
@@ -154,7 +290,9 @@ body, html {
   font-family: 'DM Mono', monospace;
 }
 
-/* ── Input ── */
+/* ══════════════════════════════════════
+   INPUT
+══════════════════════════════════════ */
 .input-area {
   padding: 9px 10px; background: #161616;
   border-bottom: 1px solid #1e1e1e; flex-shrink: 0;
@@ -175,12 +313,17 @@ body, html {
 }
 .btn-add:hover { background: #ee1111; }
 
-/* ── Cola ── */
+/* ══════════════════════════════════════
+   COLA — FIX: scroll interno, nunca
+   empuja el header fuera de pantalla
+══════════════════════════════════════ */
 #queue-panel {
   display: none; flex-direction: column;
-  flex: 1; overflow: hidden; min-height: 0;
+  /* min-height: 0 es clave para que flex respete max-height del padre */
+  min-height: 0; flex: 1; overflow: hidden;
 }
 #panel.expanded #queue-panel { display: flex; }
+
 .queue-controls {
   display: flex; align-items: center; gap: 5px;
   padding: 7px 10px; background: #161616;
@@ -197,15 +340,18 @@ body, html {
   font-size: 9px; font-weight: 600; transition: background .15s, color .15s;
 }
 .btn-sm:hover { background: #1e1e1e; color: #aaa; }
+
+/* FIX: el scroll va aqui, con altura limitada */
 #queue-list {
   overflow-y: auto; flex: 1; padding: 5px;
   scrollbar-width: thin; scrollbar-color: #1e1e1e transparent;
-  max-height: 240px;
+  /* Sin max-height fija — el flex del padre la controla */
 }
 #queue-list:empty::after {
-  content: 'Cola vacía'; display: block; text-align: center;
+  content: 'Cola vacia'; display: block; text-align: center;
   color: #282828; font-size: 11px; padding: 18px 0;
 }
+
 .queue-item {
   display: flex; align-items: center; gap: 7px;
   padding: 5px 7px; border-radius: 7px; transition: background .12s;
@@ -244,7 +390,9 @@ body, html {
 .qi-btn:hover { color: #ccc; background: #222; }
 .qi-btn.del:hover { color: #ff4444; }
 
-/* ── Status ── */
+/* ══════════════════════════════════════
+   STATUS BAR
+══════════════════════════════════════ */
 .status-bar {
   padding: 4px 10px; background: #0a0a0a; color: #2a2a2a;
   font-size: 9px; font-family: 'DM Mono', monospace;
@@ -273,14 +421,57 @@ body, html {
   <iframe src="https://calendar.google.com/calendar/embed?src=c_a650e9768609b1adbf295331693ff84deea61b4ece8373832300a54d5887f0d4%40group.calendar.google.com&ctz=America%2FArgentina%2FBuenos_Aires"></iframe>
 </div>
 
-<!-- Panel -->
+<!-- Reloj -->
+<div id="clock-widget">
+  <div id="clock-time">00:00</div>
+  <div id="clock-date">cargando...</div>
+</div>
+
+<!-- Clima -->
+<div id="weather-widget">
+  <div id="weather-icon">🌡</div>
+  <div id="weather-info">
+    <div id="weather-temp">--°C</div>
+    <div id="weather-desc">Salta, AR</div>
+  </div>
+</div>
+
+<!-- Mensaje del día -->
+<div id="msg-widget">
+  <div id="msg-text" class="empty">Hacé click para agregar un mensaje del día...</div>
+  <button id="msg-edit-btn" onclick="openMsgModal()">✏ Editar</button>
+</div>
+
+<!-- Modal mensaje -->
+<div id="msg-modal">
+  <div class="msg-modal-box">
+    <div class="msg-modal-title">Mensaje del día</div>
+    <textarea id="msg-input" placeholder="Ej: Reunion de equipo a las 15hs | Cumpleaños de Juan 🎂"></textarea>
+    <div class="msg-modal-btns">
+      <button class="btn-cancel" onclick="closeMsgModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveMsg()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ticker de noticias -->
+<div id="news-ticker">
+  <div id="ticker-label">📰 Educación</div>
+  <div id="ticker-track">
+    <div id="ticker-inner">
+      <span class="ticker-item"><span>◆</span>Cargando noticias...</span>
+    </div>
+  </div>
+</div>
+
+<!-- Panel principal -->
 <div id="panel">
   <div class="panel-header">
     <span class="panel-title">&#9654; Chromecast</span>
-    <button class="btn-icon" id="btn-loop-one" title="Repetir video" onclick="toggleLoop('one')">&#x21BA;</button>
-    <button class="btn-icon" id="btn-loop-all" title="Repetir cola"  onclick="toggleLoop('all')">&#x27F3;</button>
-    <button class="btn-icon" id="btn-shuffle"  title="Aleatorio"     onclick="toggleShuffle()">&#x21C4;</button>
-    <button class="btn-icon" id="btn-expand"   title="Ver cola"      onclick="toggleExpand()">&#x2630;</button>
+    <button class="btn-icon" id="btn-loop-one" title="Repetir video"  onclick="toggleLoop('one')">&#x21BA;</button>
+    <button class="btn-icon" id="btn-loop-all" title="Repetir cola"   onclick="toggleLoop('all')">&#x27F3;</button>
+    <button class="btn-icon" id="btn-shuffle"  title="Aleatorio"      onclick="toggleShuffle()">&#x21C4;</button>
+    <button class="btn-icon" id="btn-expand"   title="Ver cola"       onclick="toggleExpand()">&#x2630;</button>
     <button class="btn-icon" title="Cerrar sesion" onclick="lockSession()" style="color:#4a2020;border-color:#2a1515">&#x23CF;</button>
   </div>
 
@@ -327,16 +518,17 @@ body, html {
 </div>
 
 <script>
-// ═══════════════════════════════════════
-//  CONFIGURACION — editá solo este bloque
-// ═══════════════════════════════════════
-var PASSWORD    = 'oficina2024';   // <-- cambiá esto
+// ═══════════════════════════════════
+//  CONFIGURACION
+// ═══════════════════════════════════
+var PASSWORD    = 'oficina2024';  // <-- cambia esto
 var SESSION_KEY = 'cc_sess';
 var QUEUE_KEY   = 'cc_queue';
+var MSG_KEY     = 'cc_msg';
 
-// ═══════════════════════════════════════
-//  CONTRASENA Y SESION
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
+//  CONTRASENA
+// ═══════════════════════════════════
 function checkPassword() {
   var val = document.getElementById('lock-input').value;
   if (val === PASSWORD) {
@@ -350,10 +542,7 @@ function checkPassword() {
     document.getElementById('lock-input').focus();
   }
 }
-function lockSession() {
-  sessionStorage.removeItem(SESSION_KEY);
-  location.reload();
-}
+function lockSession() { sessionStorage.removeItem(SESSION_KEY); location.reload(); }
 document.getElementById('lock-input').addEventListener('keypress', function(e) {
   if (e.key === 'Enter') checkPassword();
 });
@@ -361,9 +550,179 @@ if (sessionStorage.getItem(SESSION_KEY) === '1') {
   document.getElementById('lock-screen').style.display = 'none';
 }
 
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
+//  RELOJ
+// ═══════════════════════════════════
+function updateClock() {
+  var now  = new Date();
+  var h    = String(now.getHours()).padStart(2,'0');
+  var m    = String(now.getMinutes()).padStart(2,'0');
+  var days = ['Domingo','Lunes','Martes','Miercoles','Jueves','Viernes','Sabado'];
+  var months = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  document.getElementById('clock-time').textContent = h + ':' + m;
+  document.getElementById('clock-date').textContent =
+    days[now.getDay()] + ' ' + now.getDate() + ' de ' + months[now.getMonth()];
+}
+updateClock();
+setInterval(updateClock, 10000);
+
+// ═══════════════════════════════════
+//  CLIMA — wttr.in (sin registro)
+// ═══════════════════════════════════
+var weatherIcons = {
+  113:'☀️', 116:'⛅', 119:'☁️', 122:'☁️',
+  143:'🌫', 176:'🌦', 179:'🌨', 182:'🌧',
+  185:'🌧', 200:'⛈', 227:'❄️', 230:'❄️',
+  248:'🌫', 260:'🌫', 263:'🌦', 266:'🌧',
+  281:'🌧', 284:'🌧', 293:'🌧', 296:'🌧',
+  299:'🌧', 302:'🌧', 305:'🌧', 308:'🌧',
+  311:'🌧', 314:'🌧', 317:'🌨', 320:'🌨',
+  323:'🌨', 326:'🌨', 329:'❄️', 332:'❄️',
+  335:'❄️', 338:'❄️', 350:'🌧', 353:'🌦',
+  356:'🌧', 359:'🌧', 362:'🌨', 365:'🌨',
+  368:'🌨', 371:'❄️', 374:'🌨', 377:'🌨',
+  386:'⛈', 389:'⛈', 392:'⛈', 395:'❄️'
+};
+
+function loadWeather() {
+  fetch('https://wttr.in/Salta,Argentina?format=j1')
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      var cur  = d.current_condition[0];
+      var temp = cur.temp_C + '°C';
+      var code = parseInt(cur.weatherCode);
+      var icon = weatherIcons[code] || '🌡';
+      var desc = cur.weatherDesc[0].value;
+      document.getElementById('weather-temp').textContent = temp;
+      document.getElementById('weather-icon').textContent = icon;
+      document.getElementById('weather-desc').textContent = desc;
+    })
+    .catch(function() {
+      document.getElementById('weather-desc').textContent = 'Sin datos';
+    });
+}
+loadWeather();
+setInterval(loadWeather, 600000); // cada 10 min
+
+// ═══════════════════════════════════
+//  MENSAJE DEL DIA
+// ═══════════════════════════════════
+function loadMsg() {
+  var saved = localStorage.getItem(MSG_KEY) || '';
+  var el = document.getElementById('msg-text');
+  if (saved) {
+    el.textContent = saved;
+    el.classList.remove('empty');
+  } else {
+    el.textContent = 'Hacé click para agregar un mensaje del día...';
+    el.classList.add('empty');
+  }
+}
+function openMsgModal() {
+  document.getElementById('msg-input').value = localStorage.getItem(MSG_KEY) || '';
+  document.getElementById('msg-modal').classList.add('open');
+  setTimeout(function() { document.getElementById('msg-input').focus(); }, 100);
+}
+function closeMsgModal() { document.getElementById('msg-modal').classList.remove('open'); }
+function saveMsg() {
+  var val = document.getElementById('msg-input').value.trim();
+  if (val) localStorage.setItem(MSG_KEY, val);
+  else localStorage.removeItem(MSG_KEY);
+  loadMsg(); closeMsgModal();
+}
+document.getElementById('msg-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeMsgModal();
+});
+document.getElementById('msg-widget').addEventListener('click', function(e) {
+  if (e.target !== document.getElementById('msg-edit-btn')) openMsgModal();
+});
+
+// ═══════════════════════════════════
+//  TICKER DE NOTICIAS
+//  Fuentes RSS via rss2json.com (proxy
+//  gratuito, sin registro)
+// ═══════════════════════════════════
+var tickerAnimation = null;
+var tickerPos = 0;
+var NEWS_SOURCES = [
+  // El Tribuno Salta — educacion
+  'https://api.rss2json.com/v1/api.json?rss_url=https://www.eltribuno.com/feed/salta',
+  // Nuevo Diario Salta
+  'https://api.rss2json.com/v1/api.json?rss_url=https://www.nuevodiariodesalta.com.ar/feed/',
+  // InformateSalta
+  'https://api.rss2json.com/v1/api.json?rss_url=https://www.informatesalta.com.ar/feed/'
+];
+var KEYWORDS = ['educacion','educación','uzzi','colegio','escuela','universidad',
+                'docente','alumno','salta','enseñanza','enseñanza','instituto',
+                'secundaria','primaria','nivel medio'];
+
+function matchesKeywords(text) {
+  var t = (text || '').toLowerCase();
+  return KEYWORDS.some(function(k) { return t.includes(k); });
+}
+
+function loadNews() {
+  var allItems = [];
+  var pending  = NEWS_SOURCES.length;
+
+  NEWS_SOURCES.forEach(function(url) {
+    fetch(url)
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (d.items) {
+          d.items.forEach(function(item) {
+            if (matchesKeywords(item.title) || matchesKeywords(item.description)) {
+              allItems.push(item.title);
+            }
+          });
+        }
+      })
+      .catch(function() {})
+      .finally(function() {
+        pending--;
+        if (pending === 0) renderTicker(allItems);
+      });
+  });
+}
+
+function renderTicker(items) {
+  // Si no hay noticias filtradas, usar titulares genéricos
+  if (items.length === 0) {
+    items = ['No se encontraron noticias recientes sobre educacion en Salta.',
+             'Revisando fuentes... volvé a cargar en unos minutos.'];
+  }
+
+  // Duplicar para loop continuo
+  var all = items.concat(items);
+  var inner = document.getElementById('ticker-inner');
+  inner.innerHTML = all.map(function(t) {
+    return '<span class="ticker-item"><span>&#9670;</span>' + escHtml(t) + '</span>';
+  }).join('');
+
+  // Reiniciar animacion
+  if (tickerAnimation) cancelAnimationFrame(tickerAnimation);
+  tickerPos = 0;
+  inner.style.transform = 'translateX(0)';
+
+  var speed = 0.6; // px por frame
+  var halfWidth = inner.scrollWidth / 2;
+
+  function animate() {
+    tickerPos -= speed;
+    if (Math.abs(tickerPos) >= halfWidth) tickerPos = 0;
+    inner.style.transform = 'translateX(' + tickerPos + 'px)';
+    tickerAnimation = requestAnimationFrame(animate);
+  }
+  animate();
+}
+
+loadNews();
+setInterval(loadNews, 900000); // refrescar cada 15 min
+
+// ═══════════════════════════════════
 //  YOUTUBE IFRAME API
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 var tag = document.createElement('script');
 tag.src = 'https://www.youtube.com/iframe_api';
 document.head.appendChild(tag);
@@ -418,8 +777,7 @@ function _loadVideo(videoId) {
 
 function onPlayerStateChange(event) {
   if (event.data === YT.PlayerState.PLAYING) {
-    isPlaying = true;
-    updatePlayPauseBtn();
+    isPlaying = true; updatePlayPauseBtn();
     if (needsUnmute) {
       ytPlayer.unMute();
       ytPlayer.setVolume(parseInt(document.getElementById('vol-slider').value));
@@ -436,9 +794,7 @@ function onPlayerStateChange(event) {
     } catch(e) {}
     setStatus('Reproduciendo...', 'ok');
   }
-  if (event.data === YT.PlayerState.PAUSED) {
-    isPlaying = false; updatePlayPauseBtn();
-  }
+  if (event.data === YT.PlayerState.PAUSED) { isPlaying = false; updatePlayPauseBtn(); }
   if (event.data === YT.PlayerState.ENDED) {
     isPlaying = false;
     if (loopMode === 'one') { ytPlayer.seekTo(0); ytPlayer.playVideo(); }
@@ -446,9 +802,9 @@ function onPlayerStateChange(event) {
   }
 }
 
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 //  ESTADO
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 var queue         = [];
 var currentIndex  = -1;
 var shuffleOn     = false;
@@ -456,13 +812,11 @@ var loopMode      = 'none';
 var expanded      = false;
 var playedIndices = [];
 
-function initApp() {
-  loadQueue();
-}
+function initApp() { loadQueue(); loadMsg(); }
 
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 //  LOCALSTORAGE
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 function saveQueue() {
   try {
     localStorage.setItem(QUEUE_KEY, JSON.stringify({
@@ -471,7 +825,6 @@ function saveQueue() {
     }));
   } catch(e) {}
 }
-
 function loadQueue() {
   try {
     var raw = localStorage.getItem(QUEUE_KEY);
@@ -483,45 +836,38 @@ function loadQueue() {
     shuffleOn    = !!data.shuffleOn;
     loopMode     = data.loopMode || 'none';
     document.getElementById('btn-shuffle').classList.toggle('active', shuffleOn);
-    updateLoopBtns();
-    updateQueueCount();
+    updateLoopBtns(); updateQueueCount();
     if (expanded) renderQueue();
-    setStatus(queue.length + ' videos recuperados de la ultima sesion', 'ok');
+    setStatus(queue.length + ' videos recuperados', 'ok');
   } catch(e) {}
 }
 
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 //  CONTROLES UI
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 function toggleExpand() {
   expanded = !expanded;
   document.getElementById('panel').classList.toggle('expanded', expanded);
   document.getElementById('btn-expand').classList.toggle('active', expanded);
   if (expanded) renderQueue();
 }
-
 function toggleShuffle() {
-  shuffleOn = !shuffleOn;
-  playedIndices = [];
+  shuffleOn = !shuffleOn; playedIndices = [];
   document.getElementById('btn-shuffle').classList.toggle('active', shuffleOn);
   setStatus(shuffleOn ? 'Aleatorio activado' : 'Orden normal', 'ok');
   saveQueue();
 }
-
 function toggleLoop(mode) {
   loopMode = (loopMode === mode) ? 'none' : mode;
   updateLoopBtns();
   var msg = loopMode === 'one' ? 'Loop: video actual' :
             loopMode === 'all' ? 'Loop: cola completa' : 'Loop desactivado';
-  setStatus(msg, 'ok');
-  saveQueue();
+  setStatus(msg, 'ok'); saveQueue();
 }
-
 function updateLoopBtns() {
   document.getElementById('btn-loop-one').classList.toggle('active', loopMode === 'one');
   document.getElementById('btn-loop-all').classList.toggle('active', loopMode === 'all');
 }
-
 function togglePlayPause() {
   if (!ytPlayer || !playerReady) return;
   if (isPlaying) { ytPlayer.pauseVideo(); }
@@ -530,19 +876,17 @@ function togglePlayPause() {
     else ytPlayer.playVideo();
   }
 }
-
 function updatePlayPauseBtn() {
   document.getElementById('ctrl-playpause').innerHTML = isPlaying ? '&#x23F8;' : '&#9654;';
 }
-
 function setVolume(val) {
   document.getElementById('vol-val').textContent = val;
   if (ytPlayer && playerReady) ytPlayer.setVolume(parseInt(val));
 }
 
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 //  PARSEAR URL
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 function parseYouTubeUrl(url) {
   url = url.trim();
   var r = { videoId: null, playlistId: null };
@@ -554,39 +898,35 @@ function parseYouTubeUrl(url) {
   return r;
 }
 
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 //  AGREGAR A LA COLA
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 function handleAdd() {
   var raw = document.getElementById('yt-input').value.trim();
   if (!raw) return;
   document.getElementById('yt-input').value = '';
   var p = parseYouTubeUrl(raw);
   if (!p.videoId && !p.playlistId) { setStatus('Link no reconocido', 'error'); return; }
-
   if (p.playlistId) {
     queue.push({ id: p.playlistId,
       title: 'Playlist ' + p.playlistId.substring(0, 8) + '...',
       type: 'playlist', videoId: p.videoId || null });
-    setStatus('Playlist agregada a la cola', 'ok');
+    setStatus('Playlist agregada', 'ok');
   } else {
     queue.push({ id: p.videoId, title: 'Video ' + p.videoId, type: 'video' });
     setStatus('Video agregado (#' + queue.length + ')', 'ok');
   }
-
   if (expanded) renderQueue();
-  updateQueueCount();
-  saveQueue();
+  updateQueueCount(); saveQueue();
   if (currentIndex === -1) playIndex(queue.length - 1);
 }
-
 document.getElementById('yt-input').addEventListener('keypress', function(e) {
   if (e.key === 'Enter') handleAdd();
 });
 
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 //  REPRODUCCION
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 function playIndex(idx) {
   if (idx < 0 || idx >= queue.length) return;
   currentIndex = idx;
@@ -599,7 +939,6 @@ function playIndex(idx) {
   if (!playerReady) { pendingVideoId = item.id; return; }
   _loadVideo(item.id);
 }
-
 function playNext() {
   if (queue.length === 0) return;
   var next;
@@ -620,7 +959,6 @@ function playNext() {
   }
   playIndex(next);
 }
-
 function playPrev() {
   if (queue.length === 0) return;
   var prev = currentIndex - 1;
@@ -628,9 +966,9 @@ function playPrev() {
   playIndex(prev);
 }
 
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 //  GESTION DE COLA
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
 function clearQueue() {
   queue = []; currentIndex = -1; playedIndices = [];
   renderQueue(); updateQueueCount(); updateNowPlaying('—');
@@ -640,7 +978,6 @@ function clearQueue() {
   isPlaying = false; updatePlayPauseBtn();
   saveQueue(); setStatus('Cola limpiada');
 }
-
 function removeItem(idx) {
   queue.splice(idx, 1);
   if (currentIndex === idx) {
@@ -649,7 +986,6 @@ function removeItem(idx) {
   } else if (currentIndex > idx) { currentIndex--; }
   renderQueue(); updateQueueCount(); saveQueue();
 }
-
 function moveItem(idx, dir) {
   var t = idx + dir;
   if (t < 0 || t >= queue.length) return;
@@ -659,9 +995,9 @@ function moveItem(idx, dir) {
   renderQueue(); saveQueue();
 }
 
-// ═══════════════════════════════════════
-//  RENDER
-// ═══════════════════════════════════════
+// ═══════════════════════════════════
+//  RENDER COLA
+// ═══════════════════════════════════
 function renderQueue() {
   var list = document.getElementById('queue-list');
   if (queue.length === 0) { list.innerHTML = ''; return; }
@@ -670,7 +1006,7 @@ function renderQueue() {
       ? 'https://img.youtube.com/vi/' + item.id + '/mqdefault.jpg'
       : 'https://img.youtube.com/vi/default/mqdefault.jpg';
     var active = i === currentIndex;
-    var badge = item.type === 'playlist' ? ' [PL]' : '';
+    var badge  = item.type === 'playlist' ? ' [PL]' : '';
     return '<div class="queue-item' + (active ? ' playing' : '') + '">' +
       '<span class="qi-index">' + (i + 1) + '</span>' +
       '<div class="qi-thumb"><img src="' + thumb + '" loading="lazy" alt="">' +
